@@ -53,6 +53,31 @@ def paragraphs(block):
     return [p.strip() for p in block.split("\n\n") if p.strip()]
 
 
+SELECTED_HEADING = "8. Selected work on kazuhoshibuya.com"
+SELECTED_LINE = re.compile(r"^- (.+?): (.+?), (.+?), bullet (\d+)$")
+
+
+def selected_work(text, roles):
+    """The site's Selected work: each line names a heading, a role and that role's bullet number."""
+    picks = []
+    for line in text.splitlines():
+        if not line.startswith("- "):
+            continue
+        match = SELECTED_LINE.match(line)
+        if not match:
+            raise BuildError(f"a selected-work line must read '- Heading: Title, Company, bullet N': {line!r}")
+        heading, title, company, number = match.groups()
+        role = next((r for r in roles if r["title"] == title and r["company"] == company), None)
+        if role is None:
+            raise BuildError(f"selected work names a role that is not in Experience: {title}, {company}")
+        if not 1 <= int(number) <= len(role["bullets"]):
+            raise BuildError(f"{title}, {company} has {len(role['bullets'])} bullets, not {number}")
+        picks.append((heading, role["bullets"][int(number) - 1]))
+    if not picks:
+        raise BuildError(f"'## {SELECTED_HEADING}' lists no bullets")
+    return picks
+
+
 def parse(md, london_companies=LONDON_COMPANIES):
     headline = first_block(section(md, "1. Headline"), "the headline").strip()
     parts = [p.strip() for p in headline.split("|")]
@@ -100,6 +125,7 @@ def parse(md, london_companies=LONDON_COMPANIES):
         "about": about[:-1],
         "stack": stack,
         "roles": roles,
+        "selected": selected_work(section(md, SELECTED_HEADING), roles),
     }
 
 
@@ -157,11 +183,11 @@ def stack_html(stack):
     return "\n".join(rows)
 
 
-def bullet(roles, prefix):
-    found = [b for r in roles for b in r["bullets"] if b.startswith(prefix)]
-    if len(found) != 1:
-        raise BuildError(f"selected-work prefix {prefix!r} matched {len(found)} bullets in linkedin.md")
-    return html.escape(found[0])
+def selected_html(selected):
+    return "\n".join(
+        f"      <li>\n        <h3>{html.escape(heading)}</h3>\n        <p>{html.escape(text)}</p>\n      </li>"
+        for heading, text in selected
+    )
 
 
 def include_files(template, folder=SRC):
@@ -187,7 +213,7 @@ def render(template, data):
     page = page.replace("{{about}}", about_html(data["about"]))
     page = page.replace("{{experience}}", experience_html(data["roles"]))
     page = page.replace("{{stack}}", stack_html(data["stack"]))
-    page = re.sub(r"\{\{bullet: (.+?)\}\}", lambda m: bullet(data["roles"], m.group(1)), page)
+    page = page.replace("{{selected-work}}", selected_html(data["selected"]))
     leftover = re.findall(r"\{\{.*?\}\}", page)
     if leftover:
         raise BuildError(f"unfilled placeholders: {leftover}")

@@ -43,3 +43,8 @@ Built internal tools.
 
 • Wrote the deployment scripts.
 ```
+
+## 8. Selected work on kazuhoshibuya.com
+
+- Speed: Senior Engineer, Acme, bullet 1
+- Reliability: Engineer, Acme, bullet 1
