@@ -102,13 +102,26 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(page.count('class="zone tyo"'), 1)
         self.assertLess(page.index('class="zone ldn"'), page.index('class="zone tyo"'))
 
-    def test_a_selected_bullet_is_found_by_its_opening_words(self):
-        page = build.render("{{bullet: Cut search latency}}", self.data)
-        self.assertEqual(page, "Cut search latency in half by caching hot queries.")
+    def test_selected_work_takes_each_named_bullet_under_its_heading(self):
+        page = build.render("{{selected-work}}", self.data)
+        self.assertIn("<h3>Speed</h3>\n        <p>Cut search latency in half by caching hot queries.</p>", page)
+        self.assertIn("<h3>Reliability</h3>\n        <p>Rebuilt the checkout retry logic.</p>", page)
 
-    def test_a_bullet_prefix_that_matches_nothing_is_an_error(self):
-        with self.assertRaisesRegex(build.BuildError, "matched 0"):
-            build.render("{{bullet: Invented claim}}", self.data)
+    def test_a_reworded_bullet_still_fills_its_slot(self):
+        data = build.parse(FIXTURE.replace("Cut search latency in half", "Halved search latency"), london_companies={"Acme"})
+        self.assertIn("Halved search latency", build.render("{{selected-work}}", data))
+
+    def test_a_bullet_number_past_the_end_is_an_error(self):
+        with self.assertRaisesRegex(build.BuildError, "has 2 bullets, not 3"):
+            build.parse(FIXTURE.replace("Acme, bullet 1\n- Reliability", "Acme, bullet 3\n- Reliability"))
+
+    def test_a_role_not_in_experience_is_an_error(self):
+        with self.assertRaisesRegex(build.BuildError, "not in Experience"):
+            build.parse(FIXTURE.replace("Engineer, Acme, bullet 1", "Engineer, Nowhere, bullet 1"))
+
+    def test_a_missing_selected_work_section_is_an_error(self):
+        with self.assertRaisesRegex(build.BuildError, "Selected work"):
+            build.parse(FIXTURE.split("## 8.")[0])
 
     def test_an_unfilled_placeholder_is_an_error(self):
         with self.assertRaisesRegex(build.BuildError, "unfilled"):
