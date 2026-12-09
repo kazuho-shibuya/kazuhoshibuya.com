@@ -60,7 +60,9 @@ SELECTED_LINE = re.compile(r"^- (.+?): (.+?), (.+?), bullet (\d+)$")
 def selected_work(text, roles):
     """The site's Selected work: each line names a heading, a role and that role's bullet number."""
     picks = []
-    for line in [l for l in text.splitlines() if l.startswith("- ")]:
+    for line in text.splitlines():
+        if not line.startswith("- "):
+            continue
         match = SELECTED_LINE.match(line)
         if not match:
             raise BuildError(f"a selected-work line must read '- Heading: Title, Company, bullet N': {line!r}")
