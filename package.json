@@ -13,11 +13,11 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.0",
-    "fontkit": "^3.0.0",
-    "html-validate": "^11.28.0",
+    "@playwright/test": "^1.66.1",
+    "fontkit": "^3.1.1",
+    "html-validate": "^11.29.0",
     "pngjs": "^7.0.0",
-    "prettier": "^3.10.2",
-    "wrangler": "^4.173.1"
+    "prettier": "^3.10.3",
+    "wrangler": "^4.176.0"
   }
 }
